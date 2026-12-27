@@ -1,0 +1,47 @@
+services:
+  abridgerr:
+    image: ghcr.io/abridgerr/abridgerr:latest
+    # or build it yourself instead of pulling:
+    # build: .
+    container_name: abridgerr
+    restart: unless-stopped
+    stop_grace_period: 30s
+    ports:
+      - 5656:5656 # abridgerr Web UI at http://<host>:5656/
+    volumes:
+      - ./config:/config     # SQLite database (abridgerr.db), studio cards + optional movielens_cookies.txt
+      - ./scratch:/scratch   # Local SSD/NVMe scratch space for intermediate encode & mux files
+      # Optional: mount a MovieLens cookies file directly (or drop it into ./config/movielens_cookies.txt)
+      # - ./movielens_cookies.txt:/config/movielens_cookies.txt:ro
+      # The same media mount (path inside the container) as your main Radarr/Sonarr.
+      - /path/to/your/media:/mnt/media
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+      # Your existing Radarr/Sonarr source libraries.
+      - RADARR_URL=http://radarr:7878
+      - RADARR_API_KEY=${RADARR_API_KEY}
+      - MOVIES_OUTPUT_DIR=/mnt/media/abridged-movies
+      # Optional: enable TV shows by also setting SONARR_* and SHOWS_OUTPUT_DIR.
+      # - SONARR_URL=http://sonarr:8989
+      # - SONARR_API_KEY=${SONARR_API_KEY}
+      # - SHOWS_OUTPUT_DIR=/mnt/media/abridged-shows
+      # Hold queued encodes while /scratch or the output filesystem has less free.
+      - MIN_FREE_GB=20
+      # Hardware encoding: auto (probes qsv -> vaapi -> nvenc -> cpu), qsv, vaapi, nvenc, cpu.
+      - ENCODER=auto
+      - VIDEO_CODEC=hevc
+      - VIDEO_QUALITY=20
+      # Optional: refresh Plex abridged libraries & remap mid-watch cursors on speed switches.
+      # - PLEX_URL=http://plex:32400
+      # - PLEX_TOKEN=${PLEX_TOKEN}
+      # - JELLYFIN_URL=http://jellyfin:8096
+      # - JELLYFIN_API_KEY=${JELLYFIN_API_KEY}
+      # --- NVIDIA only -- uncomment these AND `runtime: nvidia` below:
+      # - NVIDIA_VISIBLE_DEVICES=all
+      # - NVIDIA_DRIVER_CAPABILITIES=all
+    devices:
+      # Intel QSV/VAAPI and AMD VAAPI (Mesa radeonsi). Omit for nvenc/cpu-only.
+      - /dev/dri:/dev/dri
+    # runtime: nvidia

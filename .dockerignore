@@ -1,0 +1,8 @@
+.git
+.github
+__pycache__
+*.pyc
+tests
+ui/node_modules
+ui/dist
+CLAUDE.md
